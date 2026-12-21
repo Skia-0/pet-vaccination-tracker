@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PetVax{% endblock %} · Pet Vaccination Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen">
+<header class="bg-white border-b border-stone-200">
+  <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+    <a href="{{ url_for('dashboard') }}" class="font-semibold text-teal-700">🐾 PetVax</a>
+    {% if current_user %}
+    <form method="post" action="{{ url_for('logout') }}" class="flex items-center gap-3 text-sm">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <span class="text-stone-500">{{ current_user['name'] }}</span>
+      <button class="text-stone-600 hover:text-stone-900 underline">Log out</button>
+    </form>
+    {% endif %}
+  </div>
+</header>
+<main class="max-w-4xl mx-auto px-4 py-6">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="mb-4 rounded-lg px-4 py-2 text-sm {{ 'bg-red-50 text-red-800' if category=='error' else 'bg-emerald-50 text-emerald-800' }}">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

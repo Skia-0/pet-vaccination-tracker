@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-5">
+  <h1 class="text-2xl font-semibold">My pets</h1>
+  <a href="{{ url_for('pet_new') }}" class="rounded-lg bg-teal-700 text-white px-4 py-2 text-sm hover:bg-teal-800">+ Add pet</a>
+</div>
+
+{% if attention %}
+<section class="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-4">
+  <h2 class="font-semibold mb-2">Needs attention</h2>
+  <ul class="divide-y divide-amber-200">
+    {% for v in attention %}
+    <li class="py-2 flex items-center justify-between gap-3 text-sm">
+      <span><a class="font-medium underline" href="{{ url_for('pet_detail', pet_id=v.pet['id']) }}">{{ v.pet['name'] }}</a> · {{ v.vaccine }} · due {{ v.next_due }}</span>
+      {{ badge(v.status, v.status_label) }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if not cards %}
+  <div class="rounded-xl border border-dashed border-stone-300 p-10 text-center text-stone-500">
+    No pets yet. Add your first pet to start tracking vaccinations.
+  </div>
+{% else %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% for c in cards %}
+    <a href="{{ url_for('pet_detail', pet_id=c.pet['id']) }}" class="block bg-white rounded-xl border border-stone-200 p-4 hover:border-teal-600">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="font-semibold">{{ c.pet['name'] }}</div>
+          <div class="text-sm text-stone-500">{{ c.pet['species'] }}{% if c.pet['breed'] %} · {{ c.pet['breed'] }}{% endif %}{% if c.pet['birth_date'] %} · {{ age_text(c.pet['birth_date']) }}{% endif %}</div>
+        </div>
+        {{ badge(c.status, c.label) }}
+      </div>
+      <div class="text-xs text-stone-500 mt-3">{{ c.count }} vaccine type(s) on record</div>
+    </a>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="max-w-sm mx-auto bg-white rounded-xl border border-stone-200 p-6">
+  <h1 class="text-xl font-semibold mb-4">Create an account</h1>
+  <form method="post" class="space-y-3">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input name="name" placeholder="Your name" required class="w-full rounded-lg border border-stone-300 px-3 py-2">
+    <input name="email" type="email" placeholder="Email" required class="w-full rounded-lg border border-stone-300 px-3 py-2">
+    <input name="password" type="password" minlength="8" placeholder="Password (8+ characters)" required class="w-full rounded-lg border border-stone-300 px-3 py-2">
+    <button class="w-full rounded-lg bg-teal-700 text-white py-2 hover:bg-teal-800">Sign up</button>
+  </form>
+  <p class="text-sm text-stone-500 mt-4">Already registered? <a class="text-teal-700 underline" href="{{ url_for('login') }}">Log in</a></p>
+</div>
+{% endblock %}

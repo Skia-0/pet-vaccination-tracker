@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit pet' if pet else 'Add pet' }}{% endblock %}
+{% block content %}
+{% set inp = "w-full rounded-lg border border-stone-300 px-3 py-2" %}
+<div class="max-w-lg mx-auto bg-white rounded-xl border border-stone-200 p-6">
+  <h1 class="text-xl font-semibold mb-4">{{ 'Edit pet' if pet else 'Add a pet' }}</h1>
+  <form method="post" class="space-y-3">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input name="name" placeholder="Name" required value="{{ pet['name'] if pet }}" class="{{ inp }}">
+    <div class="grid grid-cols-2 gap-3">
+      <select name="species" class="{{ inp }}">
+        {% for s in species %}<option {{ 'selected' if pet and pet['species']==s }}>{{ s }}</option>{% endfor %}
+      </select>
+      <select name="sex" class="{{ inp }}">
+        {% for s in ['', 'Male', 'Female'] %}<option value="{{ s }}" {{ 'selected' if pet and pet['sex']==s }}>{{ s or 'Sex (optional)' }}</option>{% endfor %}
+      </select>
+    </div>
+    <input name="breed" placeholder="Breed (optional)" value="{{ pet['breed'] or '' if pet }}" class="{{ inp }}">
+    <label class="block text-sm text-stone-500">Date of birth (optional)
+      <input name="birth_date" type="date" max="{{ today }}" value="{{ pet['birth_date'] or '' if pet }}" class="{{ inp }} mt-1"></label>
+    <input name="microchip" placeholder="Microchip no. (optional)" value="{{ pet['microchip'] or '' if pet }}" class="{{ inp }}">
+    <textarea name="notes" rows="3" placeholder="Notes (allergies, temperament…)" class="{{ inp }}">{{ pet['notes'] or '' if pet }}</textarea>
+    <div class="flex gap-3">
+      <button class="rounded-lg bg-teal-700 text-white px-4 py-2 hover:bg-teal-800">Save</button>
+      <a href="{{ url_for('pet_detail', pet_id=pet['id']) if pet else url_for('dashboard') }}" class="px-4 py-2 text-stone-600">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

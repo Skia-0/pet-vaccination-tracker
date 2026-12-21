@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="max-w-sm mx-auto bg-white rounded-xl border border-stone-200 p-6">
+  <h1 class="text-xl font-semibold mb-4">Log in</h1>
+  <form method="post" class="space-y-3">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input name="email" type="email" placeholder="Email" required class="w-full rounded-lg border border-stone-300 px-3 py-2">
+    <input name="password" type="password" placeholder="Password" required class="w-full rounded-lg border border-stone-300 px-3 py-2">
+    <button class="w-full rounded-lg bg-teal-700 text-white py-2 hover:bg-teal-800">Log in</button>
+  </form>
+  <p class="text-sm text-stone-500 mt-4">New here? <a class="text-teal-700 underline" href="{{ url_for('register') }}">Create an account</a></p>
+</div>
+{% endblock %}

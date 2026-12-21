@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if vax else 'Record' }} vaccination{% endblock %}
+{% block content %}
+{% set inp = "w-full rounded-lg border border-stone-300 px-3 py-2" %}
+<div class="max-w-lg mx-auto bg-white rounded-xl border border-stone-200 p-6">
+  <h1 class="text-xl font-semibold mb-1">{{ 'Edit' if vax else 'Record' }} vaccination</h1>
+  <p class="text-sm text-stone-500 mb-4">{{ pet['name'] }} · {{ pet['species'] }}</p>
+  <form method="post" class="space-y-3">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input id="vaccine" name="vaccine" list="vaccine-list" placeholder="Vaccine (pick or type)" required
+           value="{{ vax['vaccine'] if vax }}" class="{{ inp }}">
+    <datalist id="vaccine-list">{% for name in presets %}<option value="{{ name }}">{% endfor %}</datalist>
+    <label class="block text-sm text-stone-500">Date given
+      <input id="date_given" name="date_given" type="date" max="{{ today }}" required value="{{ vax['date_given'] if vax }}" class="{{ inp }} mt-1"></label>
+    <label class="block text-sm text-stone-500">Next due
+      <input id="next_due" name="next_due" type="date" value="{{ vax['next_due'] or '' if vax }}" class="{{ inp }} mt-1"></label>
+    <p id="hint" class="text-xs text-stone-500 hidden">Pre-filled from a typical booster interval. Change it to match your vet's schedule.</p>
+    <input name="vet" placeholder="Vet / clinic (optional)" value="{{ vax['vet'] or '' if vax }}" class="{{ inp }}">
+    <input name="batch" placeholder="Batch no. (optional)" value="{{ vax['batch'] or '' if vax }}" class="{{ inp }}">
+    <textarea name="notes" rows="2" placeholder="Notes (optional)" class="{{ inp }}">{{ vax['notes'] or '' if vax }}</textarea>
+    <div class="flex gap-3">
+      <button class="rounded-lg bg-teal-700 text-white px-4 py-2 hover:bg-teal-800">Save</button>
+      <a href="{{ url_for('pet_detail', pet_id=pet['id']) }}" class="px-4 py-2 text-stone-600">Cancel</a>
+    </div>
+  </form>
+</div>
+<script>
+  const intervals = {{ presets|tojson }};
+  const vac = document.getElementById('vaccine'), given = document.getElementById('date_given'),
+        due = document.getElementById('next_due'), hint = document.getElementById('hint');
+  let touched = {{ 'true' if vax else 'false' }};
+  due.addEventListener('input', () => { touched = true; hint.classList.add('hidden'); });
+  function autofill() {
+    const days = intervals[vac.value.trim()];
+    if (touched || !days || !given.value) return;
+    const d = new Date(given.value + 'T00:00:00');
+    d.setDate(d.getDate() + days);
+    due.value = d.toISOString().slice(0, 10);
+    hint.classList.remove('hidden');
+  }
+  vac.addEventListener('input', autofill); given.addEventListener('input', autofill);
+</script>
+{% endblock %}
