@@ -1,6 +1,0 @@
-{% macro badge(key, text) %}
-  {% set cls = {'overdue':'bg-red-100 text-red-800','soon':'bg-amber-100 text-amber-800',
-                'ok':'bg-emerald-100 text-emerald-800','none':'bg-stone-200 text-stone-700',
-                'empty':'bg-stone-200 text-stone-700'}[key] %}
-  <span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium {{ cls }}">{{ text }}</span>
-{% endmacro %}

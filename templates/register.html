@@ -1,15 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Register{% endblock %}
+{% block title %}Create an account{% endblock %}
 {% block content %}
-<div class="max-w-sm mx-auto bg-white rounded-xl border border-stone-200 p-6">
-  <h1 class="text-xl font-semibold mb-4">Create an account</h1>
-  <form method="post" class="space-y-3">
+<div class="form-sheet">
+  <h1>Create an account</h1>
+  <p class="sub">One account holds every pet you look after.</p>
+  <form method="post">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <input name="name" placeholder="Your name" required class="w-full rounded-lg border border-stone-300 px-3 py-2">
-    <input name="email" type="email" placeholder="Email" required class="w-full rounded-lg border border-stone-300 px-3 py-2">
-    <input name="password" type="password" minlength="8" placeholder="Password (8+ characters)" required class="w-full rounded-lg border border-stone-300 px-3 py-2">
-    <button class="w-full rounded-lg bg-teal-700 text-white py-2 hover:bg-teal-800">Sign up</button>
+    <label class="field"><span class="label">Your name</span>
+      <input name="name" autocomplete="name" required value="{{ form.get('name', '') }}"></label>
+    <label class="field"><span class="label">Gmail address</span>
+      <input name="email" type="email" autocomplete="email" required
+             pattern="[A-Za-z0-9][A-Za-z0-9._+\-]*@[Gg][Mm][Aa][Ii][Ll]\.[Cc][Oo][Mm]"
+             title="Use a Gmail address ending in @gmail.com"
+             placeholder="name@gmail.com" value="{{ form.get('email', '') }}">
+      <span class="hint">Only @gmail.com addresses are accepted. Reminders go here.</span></label>
+    <label class="field"><span class="label">Phone number <span class="opt">(optional)</span></span>
+      <input name="phone" type="tel" autocomplete="tel" inputmode="tel"
+             placeholder="024 123 4567 or +233 24 123 4567" value="{{ form.get('phone', '') }}">
+      <span class="hint">Printed on your pet's vaccination passport so a vet can reach you.</span></label>
+    <label class="field pw"><span class="label">Password</span>
+      <span class="pw-row"><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      <button type="button" class="linklike toggle" data-toggle-pw="password" aria-pressed="false" aria-label="Show password">Show</button></span>
+      <span class="hint">At least 8 characters.</span></label>
+    <button class="btn">Create account</button>
   </form>
-  <p class="text-sm text-stone-500 mt-4">Already registered? <a class="text-teal-700 underline" href="{{ url_for('login') }}">Log in</a></p>
+  <p class="swap">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
 </div>
 {% endblock %}

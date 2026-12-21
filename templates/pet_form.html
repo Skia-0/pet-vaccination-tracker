@@ -1,28 +1,31 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit pet' if pet else 'Add pet' }}{% endblock %}
+{% block title %}{{ 'Edit ' ~ pet['name'] if pet else 'Add a pet' }}{% endblock %}
 {% block content %}
-{% set inp = "w-full rounded-lg border border-stone-300 px-3 py-2" %}
-<div class="max-w-lg mx-auto bg-white rounded-xl border border-stone-200 p-6">
-  <h1 class="text-xl font-semibold mb-4">{{ 'Edit pet' if pet else 'Add a pet' }}</h1>
-  <form method="post" class="space-y-3">
+<div class="form-sheet">
+  <h1>{{ 'Edit ' ~ pet['name'] if pet else 'Add a pet' }}</h1>
+  <p class="sub">{{ 'Change any detail below.' if pet else 'Start with the basics. You can add vaccinations next.' }}</p>
+  <form method="post">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <input name="name" placeholder="Name" required value="{{ pet['name'] if pet }}" class="{{ inp }}">
-    <div class="grid grid-cols-2 gap-3">
-      <select name="species" class="{{ inp }}">
-        {% for s in species %}<option {{ 'selected' if pet and pet['species']==s }}>{{ s }}</option>{% endfor %}
-      </select>
-      <select name="sex" class="{{ inp }}">
-        {% for s in ['', 'Male', 'Female'] %}<option value="{{ s }}" {{ 'selected' if pet and pet['sex']==s }}>{{ s or 'Sex (optional)' }}</option>{% endfor %}
-      </select>
+    <label class="field"><span class="label">Name</span>
+      <input name="name" required value="{{ pet['name'] if pet }}"></label>
+    <div class="two">
+      <label class="field"><span class="label">Species</span>
+        <select name="species">{% for s in species %}<option {{ 'selected' if pet and pet['species']==s }}>{{ s }}</option>{% endfor %}</select></label>
+      <label class="field"><span class="label">Sex <span class="opt">(optional)</span></span>
+        <select name="sex">{% for s in ['', 'Male', 'Female'] %}<option value="{{ s }}" {{ 'selected' if pet and pet['sex']==s }}>{{ s or 'Not set' }}</option>{% endfor %}</select></label>
     </div>
-    <input name="breed" placeholder="Breed (optional)" value="{{ pet['breed'] or '' if pet }}" class="{{ inp }}">
-    <label class="block text-sm text-stone-500">Date of birth (optional)
-      <input name="birth_date" type="date" max="{{ today }}" value="{{ pet['birth_date'] or '' if pet }}" class="{{ inp }} mt-1"></label>
-    <input name="microchip" placeholder="Microchip no. (optional)" value="{{ pet['microchip'] or '' if pet }}" class="{{ inp }}">
-    <textarea name="notes" rows="3" placeholder="Notes (allergies, temperament…)" class="{{ inp }}">{{ pet['notes'] or '' if pet }}</textarea>
-    <div class="flex gap-3">
-      <button class="rounded-lg bg-teal-700 text-white px-4 py-2 hover:bg-teal-800">Save</button>
-      <a href="{{ url_for('pet_detail', pet_id=pet['id']) if pet else url_for('dashboard') }}" class="px-4 py-2 text-stone-600">Cancel</a>
+    <label class="field"><span class="label">Breed <span class="opt">(optional)</span></span>
+      <input name="breed" value="{{ pet['breed'] or '' if pet }}"></label>
+    <label class="field"><span class="label">Date of birth <span class="opt">(optional)</span></span>
+      <input name="birth_date" type="date" max="{{ today }}" value="{{ pet['birth_date'] or '' if pet }}"></label>
+    <label class="field"><span class="label">Microchip number <span class="opt">(optional)</span></span>
+      <input name="microchip" value="{{ pet['microchip'] or '' if pet }}"></label>
+    <label class="field"><span class="label">Notes <span class="opt">(optional)</span></span>
+      <textarea name="notes" rows="3">{{ pet['notes'] or '' if pet }}</textarea>
+      <span class="hint">Allergies, past reactions, temperament.</span></label>
+    <div class="actions">
+      <button class="btn">Save pet</button>
+      <a href="{{ url_for('pet_detail', pet_id=pet['id']) if pet else url_for('dashboard') }}">Cancel</a>
     </div>
   </form>
 </div>

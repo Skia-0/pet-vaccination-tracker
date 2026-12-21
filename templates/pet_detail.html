@@ -1,60 +1,69 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge %}
 {% block title %}{{ pet['name'] }}{% endblock %}
 {% block content %}
-<a href="{{ url_for('dashboard') }}" class="text-sm text-stone-500 hover:underline">← All pets</a>
-<div class="mt-2 mb-6 flex flex-wrap items-start justify-between gap-3">
+<a class="crumb" href="{{ url_for('dashboard') }}">All pets</a>
+
+<div class="pet-head">
   <div>
-    <h1 class="text-2xl font-semibold">{{ pet['name'] }} {{ badge(status, label) }}</h1>
-    <p class="text-stone-500 text-sm">
-      {{ pet['species'] }}{% if pet['breed'] %} · {{ pet['breed'] }}{% endif %}{% if pet['sex'] %} · {{ pet['sex'] }}{% endif %}{% if pet['birth_date'] %} · {{ age_text(pet['birth_date']) }}{% endif %}{% if pet['microchip'] %} · Chip {{ pet['microchip'] }}{% endif %}
-    </p>
-    {% if pet['notes'] %}<p class="text-sm mt-1">{{ pet['notes'] }}</p>{% endif %}
+    <h1>{{ pet['name'] }}</h1>
+    <p class="facts">{{ pet['species'] }}{% if pet['breed'] %}, {{ pet['breed'] }}{% endif %}{% if pet['sex'] %}, {{ pet['sex']|lower }}{% endif %}{% if pet['birth_date'] %}, {{ age_text(pet['birth_date']) }} old{% endif %}{% if pet['microchip'] %}. Microchip {{ pet['microchip'] }}{% endif %}</p>
+    {% if pet['notes'] %}<p class="note">{{ pet['notes'] }}</p>{% endif %}
   </div>
-  <div class="flex gap-2 text-sm">
-    <a href="{{ url_for('vax_new', pet_id=pet['id']) }}" class="rounded-lg bg-teal-700 text-white px-4 py-2 hover:bg-teal-800">+ Record vaccination</a>
-    <a href="{{ url_for('pet_edit', pet_id=pet['id']) }}" class="rounded-lg border border-stone-300 px-4 py-2 hover:bg-stone-100">Edit</a>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('vax_new', pet_id=pet['id']) }}">Record a vaccination</a>
+    <a class="btn ghost" href="{{ url_for('pet_passport', pet_id=pet['id']) }}">Vaccination passport</a>
+    <a href="{{ url_for('pet_edit', pet_id=pet['id']) }}">Edit pet</a>
   </div>
 </div>
 
-<h2 class="font-semibold mb-2">Current status by vaccine</h2>
-{% if not current %}
-  <p class="text-stone-500 text-sm mb-8">No vaccinations recorded yet.</p>
-{% else %}
-<div class="bg-white rounded-xl border border-stone-200 divide-y divide-stone-200 mb-8">
+<div class="page">
+  {% if not current %}
+    <p class="empty-page">No stamps yet. Record the first vaccination to start {{ pet['name'] }}'s card.</p>
+  {% endif %}
   {% for v in current %}
-  <div class="p-3 flex items-center justify-between gap-3 text-sm">
-    <div><span class="font-medium">{{ v.vaccine }}</span>
-      <span class="text-stone-500"> · last {{ v.date_given }}{% if v.next_due %} · next {{ v.next_due }}{% endif %}</span></div>
-    {{ badge(v.status, v.status_label) }}
-  </div>
+  {% set sp = v.date_given|stamp %}
+  <article class="entry" id="v{{ v.id }}">
+    <div class="stamp" role="img" aria-label="Given {{ v.date_given|fmt_date }}">
+      <span class="m">{{ sp.mon }}</span><span class="d">{{ sp.day }}</span><span class="y">{{ sp.year }}</span>
+    </div>
+    <div>
+      <h3>{{ v.vaccine }}</h3>
+      <p class="detail">{% if v.next_due %}Next due {{ v.next_due|fmt_date }}.{% else %}No next dose date set.{% endif %}{% if v.vet %} Given by {{ v.vet }}.{% endif %}{% if v.batch %} Batch {{ v.batch }}.{% endif %}</p>
+      {% if v.notes %}<p class="detail">{{ v.notes }}</p>{% endif %}
+    </div>
+    <div class="right">
+      {% if v.status == 'overdue' %}<span class="stamp-alarm">Overdue</span><p class="status overdue" style="margin-top:.4rem">{{ v.status_label }}</p>
+      {% else %}<span class="status {{ v.status }}">{{ v.status_label }}</span>{% endif %}
+      <a class="edit" href="{{ url_for('vax_edit', vax_id=v.id) }}">Edit</a>
+    </div>
+  </article>
   {% endfor %}
 </div>
+
+{% if history|length > current|length %}
+<details class="history">
+  <summary>Full history ({{ history|length }} records)</summary>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Vaccine</th><th>Given</th><th>Next due</th><th>Vet</th><th>Batch</th><th></th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr><td>{{ h['vaccine'] }}</td><td>{{ h['date_given']|fmt_date }}</td><td>{{ h['next_due']|fmt_date if h['next_due'] else '-' }}</td>
+        <td>{{ h['vet'] or '-' }}</td><td>{{ h['batch'] or '-' }}</td>
+        <td style="white-space:nowrap"><a href="{{ url_for('vax_edit', vax_id=h['id']) }}">Edit</a>
+          <form method="post" action="{{ url_for('vax_delete', vax_id=h['id']) }}" style="display:inline" onsubmit="return confirm('Delete this record?')">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}"> <button class="linklike danger">Delete</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
 {% endif %}
 
-<h2 class="font-semibold mb-2">Full history</h2>
-{% if history %}
-<div class="bg-white rounded-xl border border-stone-200 overflow-x-auto mb-8">
-<table class="w-full text-sm">
-  <thead class="text-left text-stone-500 border-b border-stone-200"><tr>
-    <th class="p-3">Vaccine</th><th class="p-3">Given</th><th class="p-3">Next due</th><th class="p-3">Vet</th><th class="p-3">Batch</th><th class="p-3"></th></tr></thead>
-  <tbody class="divide-y divide-stone-100">
-  {% for h in history %}
-    <tr><td class="p-3">{{ h['vaccine'] }}</td><td class="p-3">{{ h['date_given'] }}</td><td class="p-3">{{ h['next_due'] or '—' }}</td>
-      <td class="p-3">{{ h['vet'] or '—' }}</td><td class="p-3">{{ h['batch'] or '—' }}</td>
-      <td class="p-3 whitespace-nowrap">
-        <a class="text-teal-700 underline" href="{{ url_for('vax_edit', vax_id=h['id']) }}">Edit</a>
-        <form method="post" action="{{ url_for('vax_delete', vax_id=h['id']) }}" class="inline" onsubmit="return confirm('Delete this record?')">
-          <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="text-red-700 underline ml-2">Delete</button></form>
-      </td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="danger-zone">
+  <form method="post" action="{{ url_for('pet_delete', pet_id=pet['id']) }}" onsubmit="return confirm('Delete {{ pet['name']|e }} and every vaccination record?')">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button class="linklike danger">Delete {{ pet['name'] }} and all records</button>
+  </form>
 </div>
-{% else %}<p class="text-stone-500 text-sm mb-8">Nothing yet.</p>{% endif %}
-
-<form method="post" action="{{ url_for('pet_delete', pet_id=pet['id']) }}" onsubmit="return confirm('Delete {{ pet['name']|e }} and all records?')">
-  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  <button class="text-sm text-red-700 underline">Delete this pet</button>
-</form>
 {% endblock %}

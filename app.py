@@ -1,12 +1,13 @@
-"""Pet Management System - Vaccination Tracker (Flask + SQLite).
+"""PetVax - Pet Vaccination Tracker (Flask + SQLite).
 
 Run:
     pip install -r requirements.txt
     python app.py                      # http://127.0.0.1:5000
-Reminders (run daily via cron / PythonAnywhere scheduled task):
+Reminders (run daily via cron / Task Scheduler / PythonAnywhere task):
     flask --app app send-reminders
 """
 import os
+import re
 import secrets
 import smtplib
 import sqlite3
@@ -22,6 +23,7 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-change-me")
 DATABASE = os.environ.get("DATABASE", os.path.join(app.root_path, "petvax.db"))
 DUE_SOON_DAYS = 30
+GMAIL_RE = re.compile(r"^[a-z0-9][a-z0-9._+-]*@gmail\.com$")
 
 # Typical booster intervals in days, used only to PRE-FILL the "next due" field.
 # The vet's actual schedule always wins; the user can overwrite the date.
@@ -40,7 +42,8 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL
+    password_hash TEXT NOT NULL,
+    phone TEXT
 );
 CREATE TABLE IF NOT EXISTS pets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -82,8 +85,12 @@ def close_db(_exc):
 
 
 def init_db():
+    """Create tables, and upgrade databases made by an earlier version."""
     db = sqlite3.connect(DATABASE)
     db.executescript(SCHEMA)
+    user_cols = {row[1] for row in db.execute("PRAGMA table_info(users)")}
+    if "phone" not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN phone TEXT")
     db.commit()
     db.close()
 
@@ -98,6 +105,10 @@ def parse_date(value):
         return None
 
 
+def plural_days(n):
+    return f"{n} day" if n == 1 else f"{n} days"
+
+
 def status_for(next_due):
     """Return (key, label) for a next-due date string."""
     d = parse_date(next_due)
@@ -105,10 +116,32 @@ def status_for(next_due):
         return "none", "No due date"
     today = date.today()
     if d < today:
-        return "overdue", f"Overdue by {(today - d).days} day(s)"
+        return "overdue", f"Overdue by {plural_days((today - d).days)}"
+    if d == today:
+        return "soon", "Due today"
     if d <= today + timedelta(days=DUE_SOON_DAYS):
-        return "soon", f"Due in {(d - today).days} day(s)"
+        return "soon", f"Due in {plural_days((d - today).days)}"
     return "ok", "Up to date"
+
+
+def normalize_phone(raw):
+    """Return (phone, error). Empty input is fine: the phone is optional.
+
+    Accepts Ghana local numbers (0241234567), Ghana without the plus
+    (233241234567) and international numbers (+233 24 123 4567, +44...).
+    Everything is stored in +international form.
+    """
+    raw = (raw or "").strip()
+    if not raw:
+        return "", None
+    digits = re.sub(r"[\s\-().]", "", raw)
+    if re.fullmatch(r"0\d{9}", digits):
+        return "+233" + digits[1:], None
+    if re.fullmatch(r"233\d{9}", digits):
+        return "+" + digits, None
+    if re.fullmatch(r"\+\d{8,15}", digits):
+        return digits, None
+    return None, "That phone number does not look right. Use 0241234567 or +233241234567."
 
 
 def current_vaccines(pet_id):
@@ -132,7 +165,7 @@ def pet_summary(pet_id):
     order = {"overdue": 0, "soon": 1, "ok": 2, "none": 3}
     vaccines = current_vaccines(pet_id)
     if not vaccines:
-        return "empty", "No vaccinations recorded", vaccines
+        return "empty", "No vaccinations yet", vaccines
     worst = min(vaccines, key=lambda v: order[v["status"]])["status"]
     label = {"overdue": "Overdue", "soon": "Due soon", "ok": "Up to date",
              "none": "No due dates"}[worst]
@@ -151,7 +184,21 @@ def age_text(birth):
     return f"{y}y {m}m" if y else f"{m} month(s)"
 
 
-app.jinja_env.globals.update(age_text=age_text, status_for=status_for)
+def fmt_date(value):
+    d = parse_date(value)
+    return f"{d.day} {d.strftime('%b %Y')}" if d else "-"
+
+
+def stamp_parts(value):
+    d = parse_date(value)
+    if not d:
+        return {"day": "--", "mon": "", "year": ""}
+    return {"day": f"{d.day:02d}", "mon": d.strftime("%b"), "year": d.year}
+
+
+app.jinja_env.globals.update(age_text=age_text)
+app.jinja_env.filters["fmt_date"] = fmt_date
+app.jinja_env.filters["stamp"] = stamp_parts
 
 
 # ---------- auth + CSRF ----------
@@ -194,25 +241,34 @@ def own_pet_or_404(pet_id):
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    form = {}
     if request.method == "POST":
-        name = request.form.get("name", "").strip()
-        email = request.form.get("email", "").strip().lower()
-        pw = request.form.get("password", "")
-        if not name or "@" not in email or len(pw) < 8:
-            flash("Enter your name, a valid email and a password of 8+ characters.", "error")
+        form = request.form
+        name = form.get("name", "").strip()
+        email = form.get("email", "").strip().lower()
+        pw = form.get("password", "")
+        phone, phone_error = normalize_phone(form.get("phone"))
+        if not name:
+            flash("Enter your name.", "error")
+        elif not GMAIL_RE.match(email):
+            flash("Use a Gmail address ending in @gmail.com.", "error")
+        elif phone_error:
+            flash(phone_error, "error")
+        elif len(pw) < 8:
+            flash("Choose a password with at least 8 characters.", "error")
         else:
             try:
                 db = get_db()
                 cur = db.execute(
-                    "INSERT INTO users (name,email,password_hash) VALUES (?,?,?)",
-                    (name, email, generate_password_hash(pw)))
+                    "INSERT INTO users (name,email,password_hash,phone) VALUES (?,?,?,?)",
+                    (name, email, generate_password_hash(pw), phone or None))
                 db.commit()
                 session.clear()
                 session["user_id"] = cur.lastrowid
                 return redirect(url_for("dashboard"))
             except sqlite3.IntegrityError:
-                flash("That email is already registered.", "error")
-    return render_template("register.html")
+                flash("That email is already registered. Log in instead.", "error")
+    return render_template("register.html", form=form)
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -250,7 +306,9 @@ def dashboard():
             if v["status"] in ("overdue", "soon"):
                 attention.append({"pet": p, **v})
     attention.sort(key=lambda v: v["next_due"])
-    return render_template("dashboard.html", cards=cards, attention=attention)
+    overdue = sum(1 for v in attention if v["status"] == "overdue")
+    return render_template("dashboard.html", cards=cards, attention=attention,
+                           overdue=overdue, soon=len(attention) - overdue)
 
 
 def pet_from_form():
@@ -287,6 +345,18 @@ def pet_detail(pet_id):
         (pet_id,)).fetchall()
     return render_template("pet_detail.html", pet=pet, status=key, label=label,
                            current=current, history=history)
+
+
+@app.route("/pets/<int:pet_id>/passport")
+@login_required
+def pet_passport(pet_id):
+    pet = own_pet_or_404(pet_id)
+    owner = get_db().execute("SELECT name, email, phone FROM users WHERE id=?",
+                             (session["user_id"],)).fetchone()
+    history = get_db().execute(
+        "SELECT * FROM vaccinations WHERE pet_id=? ORDER BY date_given DESC, id DESC",
+        (pet_id,)).fetchall()
+    return render_template("passport.html", pet=pet, owner=owner, history=history)
 
 
 @app.route("/pets/<int:pet_id>/edit", methods=["GET", "POST"])
@@ -344,11 +414,12 @@ def vax_new(pet_id):
             flash(error, "error")
         else:
             db = get_db()
-            db.execute("INSERT INTO vaccinations (pet_id,vaccine,date_given,next_due,vet,"
-                       "batch,notes) VALUES (?,?,?,?,?,?,?)", (pet_id, *data))
+            cur = db.execute(
+                "INSERT INTO vaccinations (pet_id,vaccine,date_given,next_due,vet,"
+                "batch,notes) VALUES (?,?,?,?,?,?,?)", (pet_id, *data))
             db.commit()
-            flash("Vaccination recorded.", "ok")
-            return redirect(url_for("pet_detail", pet_id=pet_id))
+            # The #v<id> anchor lets the page "press" the new stamp (CSS :target).
+            return redirect(url_for("pet_detail", pet_id=pet_id) + f"#v{cur.lastrowid}")
     return render_template("vax_form.html", pet=pet, vax=None,
                            presets=VACCINE_PRESETS.get(pet["species"], {}))
 
@@ -370,7 +441,7 @@ def vax_edit(vax_id):
             db.execute("UPDATE vaccinations SET vaccine=?,date_given=?,next_due=?,vet=?,"
                        "batch=?,notes=? WHERE id=?", (*data, vax_id))
             db.commit()
-            return redirect(url_for("pet_detail", pet_id=pet["id"]))
+            return redirect(url_for("pet_detail", pet_id=pet["id"]) + f"#v{vax_id}")
     return render_template("vax_form.html", pet=pet, vax=vax,
                            presets=VACCINE_PRESETS.get(pet["species"], {}))
 
