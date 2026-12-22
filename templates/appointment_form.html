@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Book an appointment{% endblock %}
+{% block content %}
+<div class="form-sheet">
+  <h1 class="mb-1 text-4xl">Book an appointment</h1>
+  <p class="mb-6 text-soft">Choose a registered vet and they get a request to confirm. Or log a visit with any other clinic to keep your own schedule.</p>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label class="field"><span class="field-label">Pet</span>
+      <select class="input" name="pet_id">
+        {% for p in pets %}<option value="{{ p['id'] }}" {{ 'selected' if values.get('pet_id')|string == p['id']|string }}>{{ p['name'] }} ({{ p['species']|lower }})</option>{% endfor %}
+      </select></label>
+    <label class="field"><span class="field-label">With</span>
+      <select class="input" name="provider" id="provider">
+        {% for v in vets %}<option value="vet:{{ v['id'] }}" {{ 'selected' if values.get('provider') == 'vet:' ~ v['id'] }}>{{ v['name'] }}, {{ v['clinic'] }}</option>{% endfor %}
+        <option value="other" {{ 'selected' if values.get('provider') == 'other' }}>Another clinic or vet (not on PetVax)</option>
+      </select>
+      {% if not vets %}<span class="field-hint">No vets have joined PetVax yet. You can still log a visit with another clinic.</span>{% endif %}</label>
+    <label class="field" id="provider-name" {{ 'hidden' if values.get('provider', '' if vets else 'other') != 'other' }}><span class="field-label">Clinic or vet name</span>
+      <input class="input" name="provider_name" value="{{ values.get('provider_name', '') }}"></label>
+    <div class="grid gap-x-5 sm:grid-cols-2">
+      <label class="field"><span class="field-label">Date</span>
+        <input class="input" name="date" type="date" min="{{ min_date }}" required value="{{ values.get('date', '') }}"></label>
+      <label class="field"><span class="field-label">Time</span>
+        <input class="input" name="time" type="time" required value="{{ values.get('time', '') }}"></label>
+    </div>
+    <label class="field"><span class="field-label">What is it for?</span>
+      <input class="input" name="reason" list="reasons" maxlength="200" required value="{{ values.get('reason', '') }}">
+      <datalist id="reasons">{% for r in reasons %}<option value="{{ r }}">{% endfor %}</datalist></label>
+    <div class="flex flex-wrap items-center gap-4">
+      <button class="btn">Send request</button>
+      <a href="{{ url_for('appointments.index') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+<script>
+  (function () {
+    var sel = document.getElementById('provider'), box = document.getElementById('provider-name');
+    function sync() { box.hidden = sel.value !== 'other'; }
+    sel.addEventListener('change', sync); sync();
+  })();
+</script>
+{% endblock %}

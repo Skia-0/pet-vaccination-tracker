@@ -2,28 +2,36 @@
 {% block title %}Create an account{% endblock %}
 {% block content %}
 <div class="form-sheet">
-  <h1>Create an account</h1>
-  <p class="sub">One account holds every pet you look after.</p>
+  <h1 class="mb-1 text-4xl">Create an account</h1>
+  <p class="mb-6 text-soft">One account holds every pet you look after, or every patient you treat.</p>
   <form method="post">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <label class="field"><span class="label">Your name</span>
-      <input name="name" autocomplete="name" required value="{{ form.get('name', '') }}"></label>
-    <label class="field"><span class="label">Gmail address</span>
-      <input name="email" type="email" autocomplete="email" required
+    <fieldset class="mb-5">
+      <legend class="field-label">I am a</legend>
+      <label class="mr-6 inline-flex items-center gap-2"><input type="radio" name="role" value="owner" {{ 'checked' if form.get('role', 'owner') == 'owner' }} data-role-radio> Pet owner</label>
+      <label class="inline-flex items-center gap-2"><input type="radio" name="role" value="vet" {{ 'checked' if form.get('role') == 'vet' }} data-role-radio> Veterinarian or clinic</label>
+    </fieldset>
+    <label class="field"><span class="field-label">Your name</span>
+      <input class="input" name="name" autocomplete="name" required value="{{ form.get('name', '') }}"></label>
+    <label class="field" id="clinic-field" {{ 'hidden' if form.get('role') != 'vet' }}><span class="field-label">Clinic or practice name</span>
+      <input class="input" name="clinic" value="{{ form.get('clinic', '') }}">
+      <span class="field-hint">Owners will see this when they choose a vet.</span></label>
+    <label class="field"><span class="field-label">Gmail address</span>
+      <input class="input" name="email" type="email" autocomplete="email" required
              pattern="[A-Za-z0-9][A-Za-z0-9._+\-]*@[Gg][Mm][Aa][Ii][Ll]\.[Cc][Oo][Mm]"
              title="Use a Gmail address ending in @gmail.com"
              placeholder="name@gmail.com" value="{{ form.get('email', '') }}">
-      <span class="hint">Only @gmail.com addresses are accepted. Reminders go here.</span></label>
-    <label class="field"><span class="label">Phone number <span class="opt">(optional)</span></span>
-      <input name="phone" type="tel" autocomplete="tel" inputmode="tel"
+      <span class="field-hint">Only @gmail.com addresses are accepted. Reminders go here.</span></label>
+    <label class="field"><span class="field-label">Phone number <span class="field-opt">(optional)</span></span>
+      <input class="input" name="phone" type="tel" autocomplete="tel" inputmode="tel"
              placeholder="024 123 4567 or +233 24 123 4567" value="{{ form.get('phone', '') }}">
-      <span class="hint">Printed on your pet's vaccination passport so a vet can reach you.</span></label>
-    <label class="field pw"><span class="label">Password</span>
-      <span class="pw-row"><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      <span class="field-hint">Shown to your vet, and printed on the vaccination passport.</span></label>
+    <label class="field"><span class="field-label">Password</span>
+      <span class="pw-row"><input class="input" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
       <button type="button" class="linklike toggle" data-toggle-pw="password" aria-pressed="false" aria-label="Show password">Show</button></span>
-      <span class="hint">At least 8 characters.</span></label>
+      <span class="field-hint">At least 8 characters.</span></label>
     <button class="btn">Create account</button>
   </form>
-  <p class="swap">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  <p class="mt-5 text-soft">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
 </div>
 {% endblock %}

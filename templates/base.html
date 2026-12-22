@@ -3,15 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{% block title %}PetVax{% endblock %} - PetVax</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
 <!-- Gives stamps a slightly uneven, ink-on-paper edge -->
-<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<svg width="0" height="0" aria-hidden="true" class="absolute">
   <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
     <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="noise"/>
     <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.95" result="mask"/>
@@ -19,44 +17,39 @@
   </filter>
 </svg>
 
-<header class="site-header">
-  <div class="wrap">
-    <a href="{{ url_for('dashboard') }}" class="wordmark">PetVax</a>
+{% set ep = request.blueprint or '' %}
+<header class="no-print border-b-2 border-ink bg-paper">
+  <div class="wrap flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2">
+    <a href="{{ url_for('pets.dashboard') }}" class="text-2xl font-extrabold tracking-tight text-ink no-underline" style="font-stretch:82%">PetVax<span class="ml-0.5 inline-block size-2 rounded-full bg-gold"></span></a>
     {% if current_user %}
-    <div class="userbar">
-      <span>{{ current_user['name'] }}</span>
-      <form method="post" action="{{ url_for('logout') }}">
+    <nav class="flex flex-wrap items-center gap-x-4 text-[0.95rem]" aria-label="Main">
+      <a class="nav-link" href="{{ url_for('pets.dashboard') }}" {% if request.endpoint == 'pets.dashboard' %}aria-current="page"{% endif %}>{{ 'Dashboard' if current_user['role'] == 'vet' else 'My pets' }}</a>
+      {% if current_user['role'] == 'vet' %}
+        <a class="nav-link" href="{{ url_for('pets.patients') }}" {% if request.endpoint == 'pets.patients' %}aria-current="page"{% endif %}>Patients</a>
+      {% endif %}
+      <a class="nav-link" href="{{ url_for('appointments.index') }}" {% if ep == 'appointments' %}aria-current="page"{% endif %}>Appointments</a>
+      <a class="nav-link" href="{{ url_for('guides.index') }}" {% if ep == 'guides' %}aria-current="page"{% endif %}>Care guides</a>
+      <a class="nav-link" id="bell" href="{{ url_for('notifications.index') }}" {% if ep == 'notifications' %}aria-current="page"{% endif %}>Notifications<span id="bell-count" class="badge-count" {{ 'hidden' if not unread }}>{{ unread }}</span></a>
+      <span class="text-soft">{{ current_user['name'] }}</span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">
         <button class="linklike">Log out</button>
       </form>
-    </div>
+    </nav>
     {% endif %}
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap flex-1 pb-16 pt-8">
   {% for category, message in get_flashed_messages(with_categories=true) %}
-    <div class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+    <div class="flash {{ 'flash-error' if category == 'error' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
   {% endfor %}
   {% block content %}{% endblock %}
 </main>
 
-<footer class="site-footer no-print">
-  <div class="wrap">PetVax keeps your own record of your pet's vaccinations. Follow your vet's schedule.</div>
+<footer class="no-print border-t border-rule py-4 text-sm text-soft">
+  <div class="wrap">PetVax keeps your own record of your pet's care. It does not replace your vet's advice.</div>
 </footer>
-
-<script>
-  // Show / hide password
-  document.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var input = document.getElementById(btn.dataset.togglePw);
-      var show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      btn.textContent = show ? 'Hide' : 'Show';
-      btn.setAttribute('aria-pressed', show);
-      btn.setAttribute('aria-label', (show ? 'Hide' : 'Show') + ' password');
-    });
-  });
-</script>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>
 </html>

@@ -1,33 +1,31 @@
 {% extends "base.html" %}
 {% block title %}{{ pet['name'] }} vaccination passport{% endblock %}
 {% block content %}
-<div class="actions no-print" style="margin-bottom:1.25rem">
-  <a href="{{ url_for('pet_detail', pet_id=pet['id']) }}">Back to {{ pet['name'] }}</a>
+<div class="no-print mb-5 flex flex-wrap items-center gap-5">
+  <a href="{{ url_for('pets.detail', pet_id=pet['id']) }}">Back to {{ pet['name'] }}</a>
   <button class="btn" type="button" onclick="window.print()">Print or save as PDF</button>
 </div>
 
 <article class="passport">
-  <header>
+  <header class="mb-5 flex items-start justify-between gap-4 border-b-2 border-ink pb-4">
     <div>
-      <p class="doc-title">Vaccination passport</p>
+      <p class="text-soft">Vaccination passport</p>
       <h1>{{ pet['name'] }}</h1>
     </div>
-    <p class="doc-title" style="text-align:right">Printed {{ today|fmt_date }}<br>from PetVax</p>
+    <p class="text-right text-soft">Printed {{ today|fmt_date }}<br>from PetVax</p>
   </header>
 
-  <dl>
-    <div><dt>Species</dt><dd>{{ pet['species'] }}</dd></div>
-    {% if pet['breed'] %}<div><dt>Breed</dt><dd>{{ pet['breed'] }}</dd></div>{% endif %}
-    {% if pet['sex'] %}<div><dt>Sex</dt><dd>{{ pet['sex'] }}</dd></div>{% endif %}
-    {% if pet['birth_date'] %}<div><dt>Date of birth</dt><dd>{{ pet['birth_date']|fmt_date }}</dd></div>{% endif %}
-    {% if pet['microchip'] %}<div><dt>Microchip</dt><dd>{{ pet['microchip'] }}</dd></div>{% endif %}
-    <div><dt>Owner</dt><dd>{{ owner['name'] }}</dd></div>
-    {% if owner['phone'] %}<div><dt>Owner phone</dt><dd>{{ owner['phone'] }}</dd></div>{% endif %}
-    <div><dt>Owner email</dt><dd>{{ owner['email'] }}</dd></div>
+  <dl class="mb-7 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-x-6 gap-y-4">
+    {% for label, value in [('Species', pet['species']), ('Breed', pet['breed']), ('Sex', pet['sex']), ('Colour', pet['color']),
+        ('Date of birth', pet['birth_date']|fmt_date if pet['birth_date'] else ''), ('Microchip', pet['microchip']),
+        ('Owner', owner['name']), ('Owner phone', owner['phone']), ('Owner email', owner['email'])] %}
+      {% if value %}<div><dt class="text-sm text-soft">{{ label }}</dt><dd class="font-semibold">{{ value }}</dd></div>{% endif %}
+    {% endfor %}
   </dl>
 
   {% if history %}
-  <table>
+  <div class="overflow-x-auto">
+  <table class="tbl">
     <thead><tr><th>Vaccine</th><th>Date given</th><th>Next due</th><th>Vet or clinic</th><th>Batch</th></tr></thead>
     <tbody>
     {% for h in history %}
@@ -36,11 +34,12 @@
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
   <p>No vaccinations recorded yet.</p>
   {% endif %}
 
-  <div class="sign"><div>Veterinarian signature and stamp</div><div>Date verified</div></div>
-  <p class="fine">This is an owner-kept record, not a veterinary certificate. Ask your vet to sign and stamp it where proof is required.</p>
+  <div class="mt-10 flex gap-8 text-sm text-soft"><div class="flex-1 border-t border-ink pt-1">Veterinarian signature and stamp</div><div class="flex-1 border-t border-ink pt-1">Date verified</div></div>
+  <p class="mt-6 text-sm text-soft">This is an owner-kept record, not a veterinary certificate. Ask your vet to sign and stamp it where proof is required.</p>
 </article>
 {% endblock %}

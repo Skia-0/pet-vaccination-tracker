@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, tag with context %}
+{% block title %}My pets{% endblock %}
+{% block content %}
+{% if not cards %}
+  <h1 class="max-w-2xl">Start a vaccination card for your first pet.</h1>
+  <p class="mt-3 max-w-xl text-lg text-soft">Record each shot as the vet gives it. PetVax tracks what is due, keeps medical history and appointments in one place, and prints a passport you can hand over.</p>
+  <p class="mt-6"><a class="btn" href="{{ url_for('pets.new') }}">Add a pet</a></p>
+{% else %}
+  {% if attention %}
+    <h1>{{ attention|length }} {{ 'vaccine needs' if attention|length == 1 else 'vaccines need' }} attention.</h1>
+    <p class="mt-3 text-lg text-soft">{{ overdue }} overdue, {{ soon }} due within 30 days.</p>
+  {% else %}
+    <h1>Every vaccine is up to date.</h1>
+    <p class="mt-3 text-lg text-soft">Nothing is due in the next 30 days.</p>
+  {% endif %}
+
+  {% if attention %}
+  <section class="mt-8 border-t-2 border-ink" aria-label="Vaccines that need attention">
+    <ul>
+      {% for v in attention %}
+      <li class="flex justify-between gap-4 border-b border-rule py-3">
+        <div><a class="font-semibold" href="{{ url_for('pets.detail', pet_id=v.pet['id']) }}">{{ v.pet['name'] }}: {{ v.vaccine }}</a>
+          <div class="text-[0.95rem] text-soft">Due {{ v.next_due|fmt_date }}</div></div>
+        {{ status(v.status, v.status_label) }}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if upcoming %}
+  <div class="mb-3 mt-10 flex items-baseline justify-between gap-4">
+    <h2>Coming up</h2><a href="{{ url_for('appointments.index') }}">All appointments</a>
+  </div>
+  <ul class="border-t-2 border-ink">
+    {% for a in upcoming %}
+    <li class="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-rule py-3">
+      <div><a class="font-semibold" href="{{ url_for('appointments.detail', appt_id=a['id']) }}">{{ a['pet_name'] }}, {{ a['reason'] }}</a>
+        <div class="text-[0.95rem] text-soft">{{ a['scheduled_at']|fmt_datetime }} with {{ (a['vet_name'] ~ (', ' ~ a['clinic'] if a['clinic'] else '')) if a['vet_name'] else (a['provider_name'] or 'another provider') }}</div></div>
+      <div>{{ tag(a['status']) }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="mb-4 mt-10 flex items-baseline justify-between gap-4">
+    <h2>Your pets</h2>
+    <span class="flex gap-2"><a class="btn btn-ghost btn-sm" href="{{ url_for('appointments.new') }}">Book appointment</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('pets.new') }}">Add a pet</a></span>
+  </div>
+  <ul class="grid gap-5 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
+    {% for c in cards %}
+    <li><a class="cover cover-{{ c.pet['species'] }}" href="{{ url_for('pets.detail', pet_id=c.pet['id']) }}">
+      <h3 class="text-3xl">{{ c.pet['name'] }}</h3>
+      <p class="text-[0.95rem] text-soft">{{ c.pet['species'] }}{% if c.pet['breed'] %}, {{ c.pet['breed'] }}{% endif %}{% if c.pet['birth_date'] %}, {{ age_text(c.pet['birth_date']) }}{% endif %}</p>
+      <p class="mt-5 flex justify-between gap-2 text-[0.92rem]">{{ status(c.status, c.label) }}<span class="text-soft">{{ c.count }} on record</span></p>
+    </a></li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

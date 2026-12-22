@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tag with context %}
+{% block title %}Appointments{% endblock %}
+{% block content %}
+{% macro row(a) %}
+  <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule py-3">
+    <div>
+      <a class="font-semibold" href="{{ url_for('appointments.detail', appt_id=a['id']) }}">{{ a['pet_name'] }}, {{ a['reason'] }}</a>
+      <div class="text-[0.95rem] text-soft">{{ a['scheduled_at']|fmt_datetime }}.
+        {% if current_user['role'] == 'owner' %}With {{ provider_text(a) }}{% else %}Owner {{ a['owner_name'] }}{% endif %}</div>
+    </div>
+    {{ tag(a['status']) }}
+  </li>
+{% endmacro %}
+
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1>Appointments</h1>
+  {% if current_user['role'] == 'owner' %}<a class="btn" href="{{ url_for('appointments.new') }}">Book an appointment</a>{% endif %}
+</div>
+
+<h2 class="mb-3 mt-8">Upcoming</h2>
+{% if upcoming %}<ul class="border-t-2 border-ink">{% for a in upcoming %}{{ row(a) }}{% endfor %}</ul>
+{% else %}<p class="border-2 border-dashed border-rule p-6 text-soft">Nothing booked.{% if current_user['role'] == 'owner' %} Book a visit and your vet is notified straight away.{% endif %}</p>{% endif %}
+
+{% if past %}
+<h2 class="mb-3 mt-10">Past and closed</h2>
+<ul class="border-t-2 border-ink">{% for a in past %}{{ row(a) }}{% endfor %}</ul>
+{% endif %}
+{% endblock %}

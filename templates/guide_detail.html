@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ article['title'] }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('guides.index') }}">All guides</a>
+<h1 class="mb-6 mt-3">{{ article['title'] }}</h1>
+<article class="sheet max-w-2xl py-2">
+  {% for heading, text in article['sections'] %}
+  <section class="border-b border-rule py-5 last:border-b-0">
+    <h2 class="mb-2 text-xl">{{ heading }}</h2>
+    <p class="max-w-prose">{{ text }}</p>
+  </section>
+  {% endfor %}
+</article>
+<p class="mt-5 max-w-2xl text-sm text-soft">General information only. It is not a substitute for advice from a veterinarian who has examined your pet.</p>
+{% endblock %}

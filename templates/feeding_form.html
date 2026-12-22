@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Add a meal{% endblock %}
+{% block content %}
+<div class="form-sheet">
+  <h1 class="mb-1 text-4xl">Add a meal</h1>
+  <p class="mb-6 text-soft">For {{ pet['name'] }}'s feeding schedule.</p>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div class="grid gap-x-5 sm:grid-cols-2">
+      <label class="field"><span class="field-label">Time</span>
+        <input class="input" name="meal_time" type="time" required value="{{ values.get('meal_time', '') }}"></label>
+      <label class="field"><span class="field-label">Amount <span class="field-opt">(optional)</span></span>
+        <input class="input" name="amount" placeholder="1 cup, 150 g" value="{{ values.get('amount') or '' }}"></label>
+    </div>
+    <label class="field"><span class="field-label">Food</span>
+      <input class="input" name="food" required placeholder="Dry kibble, boiled chicken and rice" value="{{ values.get('food', '') }}"></label>
+    <label class="field"><span class="field-label">Notes <span class="field-opt">(optional)</span></span>
+      <input class="input" name="notes" value="{{ values.get('notes') or '' }}"></label>
+    <div class="flex flex-wrap items-center gap-4">
+      <button class="btn">Save meal</button>
+      <a href="{{ url_for('pets.detail', pet_id=pet['id']) }}#feeding">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

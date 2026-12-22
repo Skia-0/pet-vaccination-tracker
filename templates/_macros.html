@@ -1,0 +1,21 @@
+{# Shared pieces. Full Tailwind class names are written out so the build can find them. #}
+{% set STATUS_TEXT = {'overdue': 'text-danger', 'soon': 'text-warn', 'ok': 'text-ok', 'none': 'text-soft', 'empty': 'text-soft'} %}
+
+{% macro status(key, text) %}<span class="font-semibold {{ STATUS_TEXT[key] }}">{{ text }}</span>{% endmacro %}
+
+{% macro tag(appt_status) %}<span class="tag tag-{{ appt_status }}">{{ appt_status|capitalize }}</span>{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}
+
+{% macro stamp(date_str, small=false) %}
+  {% set sp = date_str|stamp %}
+  <div class="stamp{{ ' stamp-sm' if small }}" role="img" aria-label="Given {{ date_str|fmt_date }}">
+    <span class="m">{{ sp.mon }}</span><span class="d">{{ sp.day }}</span><span class="y">{{ sp.year }}</span>
+  </div>
+{% endmacro %}
+
+{% macro delete_button(action, label, confirm_text) %}
+  <form method="post" action="{{ action }}" class="inline" onsubmit="return confirm('{{ confirm_text|e }}')">
+    {{ csrf() }}<button class="linklike linklike-danger">{{ label }}</button>
+  </form>
+{% endmacro %}

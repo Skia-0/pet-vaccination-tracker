@@ -1,0 +1,136 @@
+/* PetVax - Tailwind CSS source. Build with:  npm run build:css
+   Output (committed so the app runs without Node): static/css/app.css */
+@import "tailwindcss";
+@source "../../templates";
+@source "../js";
+
+/* Self-hosted typeface (no CDN needed) */
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%;
+  src: url(../fonts/bricolage-latin-ext.woff2) format("woff2-variations");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%;
+  src: url(../fonts/bricolage-latin.woff2) format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@theme {
+  --font-sans: "Bricolage Grotesque Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --color-paper: #edf0ea;   /* page */
+  --color-sheet: #fbfcf8;   /* booklet page */
+  --color-ink: #17212b;
+  --color-soft: #55616c;    /* secondary text */
+  --color-rule: #c9d0c8;    /* ruled lines */
+  --color-stamp: #4a37a6;   /* vet-stamp violet */
+  --color-gold: #d9a21b;
+  --color-danger: #b3261e;
+  --color-warn: #8f5600;
+  --color-ok: #1d7348;
+  --color-dog: #1d5c45;
+  --color-cat: #7a3b69;
+  --color-other: #25516b;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply flex min-h-screen flex-col bg-paper text-ink antialiased; line-height: 1.55; }
+  h1, h2, h3 { font-stretch: 82%; font-weight: 750; line-height: 1.08; letter-spacing: -0.015em; }
+  h1 { @apply text-4xl sm:text-5xl; }
+  h2 { @apply text-2xl; }
+  h3 { @apply text-xl; }
+  a { @apply text-stamp underline underline-offset-4 hover:text-ink; }
+  :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }
+  input, select, textarea { font: inherit; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-4xl px-5; }
+
+  .btn { @apply inline-block cursor-pointer rounded-sm border-2 border-ink bg-ink px-4 py-2 font-semibold text-sheet no-underline hover:border-stamp hover:bg-stamp hover:text-white; }
+  .btn-ghost { @apply bg-transparent text-ink hover:border-ink hover:bg-ink hover:text-sheet; }
+  .btn-sm { @apply px-3 py-1 text-sm; }
+  .btn-danger { @apply border-danger bg-transparent text-danger hover:border-danger hover:bg-danger hover:text-white; }
+  .linklike { @apply cursor-pointer border-0 bg-transparent p-0 text-stamp underline underline-offset-4 hover:text-ink; font: inherit; }
+  .linklike-danger { @apply text-danger hover:text-ink; }
+
+  .flash { @apply mb-5 border-l-4 border-ok bg-sheet px-4 py-3; }
+  .flash-error { @apply border-danger; }
+
+  /* booklet page: top rule, ruled rows */
+  .sheet { @apply border border-rule border-t-[5px] border-t-ink bg-sheet px-5; }
+  .form-sheet { @apply max-w-xl border border-rule border-t-[5px] border-t-ink bg-sheet p-7 max-sm:p-5; }
+
+  /* forms: ruled lines instead of boxes */
+  .field { @apply relative mb-5 block; }
+  .field-label { @apply mb-0.5 block text-sm font-semibold; }
+  .field-opt { @apply font-normal text-soft; }
+  .field-hint { @apply mt-1 block text-sm text-soft; }
+  .input { @apply w-full rounded-none border-0 border-b-2 border-ink bg-transparent px-0.5 py-2 text-ink focus:border-stamp focus:outline-none; }
+  .input:focus { box-shadow: 0 3px 0 -1px var(--color-gold); }
+  textarea.input { @apply resize-y; }
+  .pw-row { @apply relative block; }
+  .pw-row .input { @apply pr-16; }
+  .pw-row .toggle { @apply absolute right-0 top-1/2 -translate-y-1/2 text-sm; }
+
+  /* pet covers */
+  .cover { @apply relative block min-h-36 rounded-l-sm rounded-r-md border border-l-[14px] border-rule border-l-other bg-sheet p-4 text-ink no-underline; box-shadow: 3px 3px 0 var(--color-rule); }
+  .cover:hover { @apply border-ink text-ink; border-left-color: inherit; box-shadow: 3px 3px 0 var(--color-ink); }
+  .cover-Dog { @apply border-l-dog; }
+  .cover-Cat { @apply border-l-cat; }
+  .cover-Other { @apply border-l-other; }
+
+  /* the memorable thing: a vet's date stamp */
+  .stamp { @apply flex size-22 flex-none flex-col items-center justify-center rounded-full border-[3px] text-stamp; border-style: double; border-color: var(--color-stamp); line-height: 1; transform: rotate(-7deg); filter: url(#ink); font-weight: 700; }
+  .stamp .m { @apply text-sm; letter-spacing: 0.06em; }
+  .stamp .d { @apply py-0.5 text-3xl; font-stretch: 80%; font-weight: 800; }
+  .stamp .y { @apply text-xs; letter-spacing: 0.04em; }
+  .stamp-sm { @apply size-14 border-2; }
+  .stamp-sm .d { @apply py-0 text-lg; }
+  .stamp-sm .m, .stamp-sm .y { font-size: 0.55rem; }
+  .stamp-alarm { @apply inline-block rounded-[3px] border-[3px] border-danger px-3 py-0.5 text-xl font-extrabold text-danger; font-stretch: 80%; letter-spacing: 0.04em; transform: rotate(4deg); filter: url(#ink); }
+
+  .entry { @apply grid grid-cols-[5.5rem_1fr_auto] items-center gap-5 border-b border-rule py-4 last:border-b-0 max-sm:grid-cols-[4.2rem_1fr]; }
+  .entry:target { background: linear-gradient(90deg, rgb(217 162 27 / 0.16), transparent 70%); }
+  .entry:target .stamp { animation: press 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .entry .stamp { @apply max-sm:size-[4.2rem]; }
+  .entry .stamp .d { @apply max-sm:text-2xl; }
+
+  .tbl { @apply w-full border-collapse text-sm; }
+  .tbl th { @apply border-b-2 border-ink py-2 pr-3 text-left font-semibold text-soft; }
+  .tbl td { @apply border-b border-rule py-2 pr-3 align-top; }
+
+  /* small status tag for appointments */
+  .tag { @apply inline-block rounded-[3px] border-2 px-2 py-0.5 text-sm font-semibold; }
+  .tag-requested { @apply border-warn text-warn; }
+  .tag-confirmed { @apply border-ok text-ok; }
+  .tag-completed { @apply border-stamp text-stamp; }
+  .tag-declined, .tag-cancelled { @apply border-soft text-soft; }
+
+  .nav-link { @apply px-1 py-1 font-medium text-ink no-underline hover:text-stamp; }
+  .nav-link[aria-current="page"] { @apply border-b-2 border-gold; }
+  .badge-count { @apply ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold text-white; }
+
+  .bubble { @apply max-w-[85%] rounded-md border border-rule bg-sheet px-3 py-2; }
+  .bubble-mine { @apply ml-auto border-stamp bg-white; }
+
+  .passport { @apply border-[3px] border-ink bg-sheet p-8 max-sm:p-5; border-style: double; }
+}
+
+@keyframes press {
+  0% { transform: rotate(-7deg) scale(1.7); opacity: 0; }
+  70% { opacity: 1; }
+  100% { transform: rotate(-7deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .entry:target .stamp { animation: none; } }
+
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .stamp, .stamp-alarm { filter: none; }
+  a { color: inherit; text-decoration: none; }
+}

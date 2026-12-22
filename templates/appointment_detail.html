@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tag with context %}
+{% block title %}Appointment for {{ a['pet_name'] }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('appointments.index') }}">All appointments</a>
+<div class="mb-6 mt-3 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1>{{ a['pet_name'] }}, {{ a['reason']|truncate(40) }}</h1>
+    <p class="mt-2 text-lg text-soft">{{ a['scheduled_at']|fmt_datetime }}</p>
+  </div>
+  {{ tag(a['status']) }}
+</div>
+
+<dl class="sheet mb-6 grid gap-x-8 gap-y-3 py-4 sm:grid-cols-2">
+  <div><dt class="text-sm text-soft">Pet</dt><dd class="font-semibold">
+    {% if can_see_patient %}<a href="{{ url_for('pets.detail', pet_id=a['pet_id']) }}">{{ a['pet_name'] }}</a>{% else %}{{ a['pet_name'] }}{% endif %}, {{ a['species']|lower }}</dd></div>
+  <div><dt class="text-sm text-soft">With</dt><dd class="font-semibold">{{ provider }}</dd></div>
+  <div><dt class="text-sm text-soft">Owner</dt><dd class="font-semibold">{{ a['owner_name'] }}{% if a['owner_phone'] and current_user['id'] == a['vet_id'] %}, {{ a['owner_phone'] }}{% endif %}</dd></div>
+  <div><dt class="text-sm text-soft">Reason</dt><dd class="font-semibold">{{ a['reason'] }}</dd></div>
+  {% if a['vet_notes'] %}<div class="sm:col-span-2"><dt class="text-sm text-soft">Note from the vet</dt><dd class="whitespace-pre-line">{{ a['vet_notes'] }}</dd></div>{% endif %}
+</dl>
+
+{% if actions %}
+<form method="post" action="{{ url_for('appointments.set_status', appt_id=a['id']) }}" class="mb-10">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if current_user['id'] == a['vet_id'] %}
+  <label class="field max-w-xl"><span class="field-label">Note for the owner <span class="field-opt">(optional)</span></span>
+    <input class="input" name="note" maxlength="500" placeholder="Bring your pet's vaccination card"></label>
+  {% endif %}
+  <div class="flex flex-wrap gap-3">
+    {% for action, label, style in actions %}
+      <button class="btn {{ 'btn-danger' if style == 'danger' }}" name="action" value="{{ action }}">{{ label }}</button>
+    {% endfor %}
+  </div>
+</form>
+{% endif %}
+
+{% if a['status'] == 'completed' and current_user['id'] == a['vet_id'] %}
+<p class="mb-10 border-l-4 border-gold bg-sheet p-4">Visit finished? <a href="{{ url_for('pets.vax_new', pet_id=a['pet_id']) }}">Record a vaccination</a> or <a href="{{ url_for('pets.medical_new', pet_id=a['pet_id']) }}">add a medical record</a> for {{ a['pet_name'] }}.</p>
+{% endif %}
+
+<section id="messages" aria-labelledby="msg-h">
+  <h2 id="msg-h" class="mb-3">Messages</h2>
+  {% if can_message %}
+  <div id="thread" class="flex flex-col gap-3" data-url="{{ url_for('appointments.messages_json', appt_id=a['id']) }}" aria-live="polite">
+    {% for m in msgs %}
+    <div class="bubble {{ 'bubble-mine' if m['sender_id'] == current_user['id'] }}" data-id="{{ m['id'] }}">
+      <p class="mb-0.5 text-xs text-soft">{{ m['sender'] }}, {{ m['created_at']|fmt_stamp_time }}</p>
+      <p class="whitespace-pre-line">{{ m['body'] }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  <p id="no-messages" class="text-soft" {{ 'hidden' if msgs }}>No messages yet. Ask a question or share details before the visit.</p>
+  <form id="msg-form" method="post" action="{{ url_for('appointments.post_message', appt_id=a['id']) }}" class="mt-5 flex max-w-xl flex-col gap-3">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label class="field mb-0"><span class="field-label">Your message</span>
+      <textarea class="input" name="body" rows="2" maxlength="1000" required></textarea></label>
+    <div><button class="btn btn-sm">Send message</button></div>
+  </form>
+  {% else %}
+  <p class="border-2 border-dashed border-rule p-6 text-soft">This visit is with a clinic that is not on PetVax, so there is no one to message here.</p>
+  {% endif %}
+</section>
+{% endblock %}

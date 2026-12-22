@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+<h1>Patients</h1>
+<p class="mb-6 mt-3 max-w-xl text-lg text-soft">Pets appear here once you confirm an appointment for them. You can add vaccinations and medical records to their card.</p>
+{% if patients %}
+<div class="overflow-x-auto">
+<table class="tbl">
+  <thead><tr><th>Pet</th><th>Species and breed</th><th>Owner</th><th>Phone</th><th>Last visit</th></tr></thead>
+  <tbody>
+  {% for p in patients %}
+    <tr><td><a class="font-semibold" href="{{ url_for('pets.detail', pet_id=p['id']) }}">{{ p['name'] }}</a></td>
+      <td>{{ p['species'] }}{% if p['breed'] %}, {{ p['breed'] }}{% endif %}</td>
+      <td>{{ p['owner_name'] }}</td><td>{{ p['owner_phone'] or '-' }}</td>
+      <td>{{ p['last_visit']|fmt_datetime }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="border-2 border-dashed border-rule p-8 text-soft">No patients yet. Confirm an appointment request and the pet will appear here.</p>
+{% endif %}
+{% endblock %}

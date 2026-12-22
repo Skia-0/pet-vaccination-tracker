@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Care guides{% endblock %}
+{% block content %}
+<h1>Care guides</h1>
+<p class="mb-6 mt-3 max-w-xl text-lg text-soft">Plain advice on keeping dogs and cats healthy. It is general information, so ask your vet about your own animal.</p>
+<nav class="mb-6 flex flex-wrap gap-5" aria-label="Filter by species">
+  <a href="{{ url_for('guides.index') }}" {% if not species %}class="font-bold text-ink"{% endif %}>All</a>
+  <a href="{{ url_for('guides.index', species='Dog') }}" {% if species == 'Dog' %}class="font-bold text-ink"{% endif %}>Dogs</a>
+  <a href="{{ url_for('guides.index', species='Cat') }}" {% if species == 'Cat' %}class="font-bold text-ink"{% endif %}>Cats</a>
+</nav>
+<ul class="grid gap-5 sm:grid-cols-2">
+  {% for a in articles %}
+  <li><a class="cover cover-Other no-underline" href="{{ url_for('guides.article', slug=a['slug']) }}">
+    <h3 class="text-2xl">{{ a['title'] }}</h3>
+    <p class="mt-2 text-[0.95rem] text-soft">{{ a['summary'] }}</p>
+  </a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

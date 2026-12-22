@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if rec else 'Add' }} medical record{% endblock %}
+{% block content %}
+<div class="form-sheet">
+  <h1 class="mb-1 text-4xl">{{ 'Edit medical record' if rec else 'Add a medical record' }}</h1>
+  <p class="mb-6 text-soft">For {{ pet['name'] }}, {{ pet['species']|lower }}.</p>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div class="grid gap-x-5 sm:grid-cols-2">
+      <label class="field"><span class="field-label">Date</span>
+        <input class="input" name="record_date" type="date" max="{{ today }}" required value="{{ values.get('record_date', today if not rec else '') }}"></label>
+      <label class="field"><span class="field-label">Category</span>
+        <select class="input" name="category">{% for c in categories %}<option {{ 'selected' if values.get('category') == c }}>{{ c }}</option>{% endfor %}</select></label>
+    </div>
+    <label class="field"><span class="field-label">Short title</span>
+      <input class="input" name="title" maxlength="120" required value="{{ values.get('title', '') }}" placeholder="Annual check-up, ear infection, spay surgery">
+    </label>
+    <label class="field"><span class="field-label">Details <span class="field-opt">(optional)</span></span>
+      <textarea class="input" name="details" rows="5">{{ values.get('details') or '' }}</textarea>
+      <span class="field-hint">Findings, treatment given, medicine and dose, advice for home care.</span></label>
+    <label class="field"><span class="field-label">Vet or clinic <span class="field-opt">(optional)</span></span>
+      <input class="input" name="vet" value="{{ values.get('vet') or '' }}"></label>
+    <div class="flex flex-wrap items-center gap-4">
+      <button class="btn">Save record</button>
+      <a href="{{ url_for('pets.detail', pet_id=pet['id']) }}#medical">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

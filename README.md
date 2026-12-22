@@ -1,32 +1,42 @@
-# PetVax - Pet Vaccination Tracker
+# PetVax - Pet Management System
 
-A web app for pet owners to record their pets' vaccinations, see what is overdue or coming due,
-and print a vaccination passport to hand to a vet. Built with Flask, SQLite and plain CSS.
-The look is modelled on the paper vaccination booklet a vet stamps: every shot gets a stamp.
+A web system that helps pet owners, veterinarians and pet service providers manage pet records,
+vaccinations, medical history, feeding, appointments and reminders in one place.
+Built with **Flask**, **SQLite**, **Tailwind CSS** and JavaScript (AJAX), as set out in the project proposal.
 
-## Features
-- Sign up with a **Gmail address** (only @gmail.com is accepted) and an **optional phone number**
-  (Ghana 024 123 4567 or international +233 24 123 4567; stored as +233...)
-- Password fields have a **Show / Hide** button
-- Add, edit and delete pets (species, breed, sex, birth date, microchip, notes)
-- Record vaccinations (vaccine, date given, next due, vet, batch, notes) with full history
-- Status per vaccine: **Overdue**, **Due soon** (within 30 days) or **Up to date**; a newer dose replaces the older one
-- Dashboard that leads with what needs attention
-- **Vaccination passport** per pet: a printable page (print or save as PDF) with the owner's contact details and every record, with space for the vet's signature and stamp
-- Next-due date pre-filled from a typical annual interval (always overwrite with your vet's schedule)
-- Email reminder command for overdue and due-soon vaccines
-- Passwords hashed, CSRF protection, each user sees only their own pets
+The design is modelled on the paper vaccination booklet a vet stamps: every vaccination gets a stamp.
+
+## Features, mapped to the proposal
+
+| Proposal objective | Where it is in PetVax |
+|---|---|
+| Register pets and store detailed information | Pet profiles: species, breed, sex, colour, birth date, weight, microchip, notes |
+| Track medical history and vaccination records | Vaccination card with overdue / due soon / up to date status; medical records (check-ups, illness, surgery, lab tests, medication...) |
+| Schedule and manage appointments | Owners book with a registered vet (request, confirm / decline, cancel, complete) or log a visit with any other clinic |
+| Improve communication between owners and service providers | Vet accounts, an in-app message thread on every appointment, and notifications for each update |
+| Receive notifications and reminders | In-app notification bell with live unread count (AJAX), generated for due / overdue vaccines and upcoming appointments; email reminder command |
+| Access pet care guidelines / educational resources | Care guides for dogs and cats (vaccination, feeding, parasites, grooming, exercise, when to see a vet, first aid, ID and neutering) |
+| Feeding schedules (problem statement) | Feeding schedule per pet |
+| Secure, accessible database | Hashed passwords, CSRF protection, role-based access, per-user data isolation, SQLite with foreign keys |
+| Easy retrieval and updating of pet data | Edit and delete for every record; printable vaccination passport |
+
+### Two kinds of account
+- **Pet owner**: manages their own pets, books appointments, sees reminders.
+- **Veterinarian or clinic**: receives and answers appointment requests, sees a patient only after confirming an appointment for that pet, and can add vaccinations and medical records to that patient's card.
+  Records a vet adds are marked and locked for the owner, so they stay trustworthy.
+
+Sign-up needs a **Gmail address** (@gmail.com only); a **phone number is optional**.
 
 ## What you need to install first
-| Tool | Version | Check with |
-|------|---------|-----------|
-| Python | 3.10 or newer (https://www.python.org/downloads/) | `python --version` |
-| Git | any recent (https://git-scm.com/downloads) | `git --version` |
+| Tool | Version | Needed for | Check with |
+|------|---------|-----------|------------|
+| Python | 3.10 or newer (https://www.python.org/downloads/) | running the site | `python --version` |
+| Git | any recent (https://git-scm.com/downloads) | cloning the repo | `git --version` |
+| Node.js | 18 or newer (https://nodejs.org) | **only if you change the styling** | `node --version` |
 
-On Windows, tick **"Add python.exe to PATH"** in the Python installer. Everything else (Flask) is
-installed in step 3. No database server is needed: SQLite is built into Python.
-Internet is only needed to load the typeface (Bricolage Grotesque from Google Fonts); without it the
-site still works with a plain system font.
+On Windows, tick **"Add python.exe to PATH"** in the Python installer.
+The compiled stylesheet (`static/css/app.css`) and the font are committed to the repo, so **you do not need Node
+just to run the site**, and the site works fully offline: no CDN is used.
 
 ## Setup (step by step)
 1. **Clone the repo**
@@ -36,10 +46,10 @@ site still works with a plain system font.
    ```
 2. **Create and activate a virtual environment**
    - Windows (PowerShell): `python -m venv venv` then `venv\Scripts\Activate.ps1`
-     (if blocked, run `Set-ExecutionPolicy -Scope Process Bypass` first)
+     (if blocked: `Set-ExecutionPolicy -Scope Process Bypass` first)
    - Windows (cmd): `venv\Scripts\activate.bat`
    - macOS / Linux: `python3 -m venv venv` then `source venv/bin/activate`
-3. **Install dependencies**
+3. **Install the Python dependency** (Flask)
    ```
    pip install -r requirements.txt
    ```
@@ -47,10 +57,23 @@ site still works with a plain system font.
    ```
    python app.py
    ```
-   Open http://127.0.0.1:5000, create an account, add a pet, then record a vaccination.
-   The database file `petvax.db` is created automatically on first run. If you already have a
-   `petvax.db` from an earlier version, it is upgraded automatically (the phone column is added)
-   and your data is kept.
+   Open http://127.0.0.1:5000 and create an account. Register one **owner** account and one **veterinarian**
+   account (use two different browsers, or one normal and one private window) to try the full appointment flow.
+   The database `petvax.db` is created automatically. A database from an earlier version is upgraded
+   automatically and keeps its data.
+
+### Working on the styling (optional, needs Node.js)
+Tailwind CSS is installed locally through npm. From the project folder:
+```
+npm install            # downloads Tailwind CSS 4 and the font package into node_modules/
+npm run build:css      # rebuilds static/css/app.css from static/src/input.css and the templates
+npm run watch:css      # rebuilds automatically while you edit
+```
+Design tokens (colours, font) and the reusable component classes live in `static/src/input.css`.
+
+### Developing
+`python app.py` runs without debug mode. For auto-reload while coding use `flask --app app run --debug`.
+Never run debug mode on a public link.
 
 ## Updating to the latest version
 ```
@@ -67,30 +90,66 @@ python app.py
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Needed only to send real reminder emails |
 
 ## Reminders
+In-app notifications appear automatically. To also send email:
 ```
 flask --app app send-reminders
 ```
-Without `SMTP_HOST` it only prints who would be emailed (safe for testing). To automate, run it
-once a day with cron (Linux/macOS), Task Scheduler (Windows) or PythonAnywhere's Tasks tab.
-Phone numbers are stored but not used for SMS yet.
+Without `SMTP_HOST` it prints who would be emailed (safe for testing). Run it once a day with cron (Linux/macOS),
+Task Scheduler (Windows) or PythonAnywhere's Tasks tab.
 
 ## Tests
 ```
 python test_app.py
 ```
-Checks login, CSRF, Gmail-only signup, phone validation, upgrading an old database, pets,
-vaccinations, status logic, the passport and per-user isolation. It should end with `ALL OK`.
+Functional tests cover registration rules, roles and access control, pets, vaccinations and status logic,
+medical records, feeding, the full appointment lifecycle, messaging (form and AJAX), notifications,
+care guides, the passport, security headers, the reminder command and upgrading an old database. It ends with `ALL OK`.
 
-## Project layout
+## System design
+
+**Architecture**: client-server. The browser talks to a Flask application (blueprints per module) that reads and
+writes one SQLite database. Small JavaScript `fetch()` calls (AJAX) update the notification count, mark
+notifications read and send / receive messages without reloading the page.
+
 ```
-app.py            Flask app: routes, database, status logic, reminder command
-templates/        Jinja2 pages
-static/style.css  All styling
-test_app.py       Automated tests
-requirements.txt  Python dependencies
+app.py                 entry point
+petvax/
+  __init__.py          application factory, CSRF, security headers, error pages
+  db.py                schema, foreign keys, automatic upgrade of older databases
+  auth.py              registration (owner / vet, Gmail-only, optional phone), login, logout
+  pets.py              dashboards, pets, vaccinations, medical records, feeding, passport
+  appointments.py      booking, vet confirm / decline / complete, cancel, messages
+  notifications.py     notifications and reminders, JSON endpoints
+  guides.py            care guides
+  cli.py               email reminder command
+  utils.py             dates, validation, status logic, access rules
+templates/             Jinja2 pages styled with Tailwind utility classes
+static/src/input.css   Tailwind source (theme and components)
+static/css/app.css     compiled stylesheet (committed)
+static/js/app.js       AJAX helpers
+static/fonts/          self-hosted Bricolage Grotesque (SIL Open Font License)
+test_app.py            automated tests
 ```
 
-## Notes
-- The pre-filled booster intervals are generic. Follow your veterinarian's schedule.
-- Gmail-only signup restricts the format of the address; it does not verify that the person owns it.
-- Not yet included: vet/clinic accounts, appointments, SMS reminders, certificate uploads.
+**Database tables**
+| Table | Purpose |
+|---|---|
+| `users` | owners and vets (`role`, `clinic`, optional `phone`) |
+| `pets` | one row per pet, belongs to an owner |
+| `vaccinations` | each dose given; `recorded_by` shows who entered it |
+| `medical_records` | check-ups, illnesses, treatments, surgeries and so on |
+| `feeding_schedules` | meal times per pet |
+| `appointments` | pet, vet (or other provider), time, reason, status |
+| `messages` | owner-vet conversation per appointment |
+| `notifications` | in-app notifications, de-duplicated per user |
+
+**Access rules**: owners see only their own pets. A vet sees a pet only while they have a confirmed or completed
+appointment for it. Owners cannot edit records a vet created, and vets can edit only their own entries.
+
+## Limitations
+- Vet accounts are self-registered; PetVax does not verify veterinary credentials.
+- Gmail-only sign-up checks the address format, not ownership (there is no confirmation email).
+- Phone numbers are stored and shown to vets and on the passport, but no SMS is sent.
+- The booster intervals pre-filled on the form are generic. Follow your vet's schedule.
+- The passport is an owner-kept record, not a veterinary certificate.
+- Care guides are general information, not veterinary advice.
